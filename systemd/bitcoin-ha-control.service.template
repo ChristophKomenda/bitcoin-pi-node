@@ -1,0 +1,19 @@
+[Unit]
+Description=Bitcoin Pi Node Home Assistant MQTT lifecycle control
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+WorkingDirectory=@REPO_DIR@
+EnvironmentFile=@MQTT_ENV@
+ExecStart=@PYTHON@ /usr/local/libexec/bitcoin-pi-node/bitcoin-ha-control.py
+Restart=on-failure
+RestartSec=10
+PrivateTmp=true
+TimeoutStopSec=540
+
+[Install]
+WantedBy=multi-user.target
