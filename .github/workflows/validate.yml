@@ -23,9 +23,13 @@ jobs:
       - name: Python bandwidth limiter syntax
         run: python3 -m py_compile scripts/bitcoin-bandwidth-limit.py
       - name: Validate Home Assistant MQTT Python syntax
-        run: python3 -m py_compile scripts/bitcoin-ha-mqtt.py
+        run: python3 -m py_compile scripts/bitcoin-ha-mqtt.py scripts/bitcoin-ha-control.py
 
       - name: Run Home Assistant MQTT unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Validate lifecycle installer
+        run: |
+          bash -n scripts/install-ha-control.sh
+          shellcheck scripts/install-ha-control.sh
       - name: Validate Compose configuration
         run: docker compose --env-file .env.example config --quiet

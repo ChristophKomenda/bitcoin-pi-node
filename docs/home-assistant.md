@@ -1,6 +1,6 @@
 # Optional Home Assistant monitoring via MQTT
 
-This integration publishes **read-only Bitcoin Core status** to Home Assistant using MQTT Discovery. Bitcoin RPC stays inside the Bitcoin container. No Docker socket is mounted into Home Assistant, no Bitcoin wallet access is required, and this integration does **not** offer start/stop/restart controls.
+This integration publishes **read-only Bitcoin Core status** to Home Assistant using MQTT Discovery. Bitcoin RPC stays inside the Bitcoin container. No Docker socket is mounted into Home Assistant, no Bitcoin wallet access is required, and telemetry remains read-only. See [optional lifecycle control](home-assistant-control.md) for manual start/stop.
 
 ## Requirements
 

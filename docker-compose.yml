@@ -2,6 +2,7 @@ services:
   bitcoin:
     image: bitcoin/bitcoin:31.1
     container_name: bitcoin
+    stop_grace_period: 2m
     restart: unless-stopped
 
     volumes:

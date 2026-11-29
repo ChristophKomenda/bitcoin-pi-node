@@ -186,7 +186,7 @@ exposing Bitcoin Core RPC or granting Home Assistant Docker access.
 - Optional Lovelace dashboard and notification examples
 - Periodic updates through a systemd timer
 
-The integration is **read-only and disabled by default**.
+Monitoring is **read-only and disabled by default**. Manual lifecycle control is separately opt-in.
 It does not change Docker Compose, storage protection or
 the existing Bitcoin node lifecycle management.
 
@@ -196,6 +196,10 @@ the existing Bitcoin node lifecycle management.
 - [Extended monitoring and configuration](docs/home-assistant-v2.md)
 - [Example Home Assistant dashboard](docs/home-assistant-dashboard.yaml)
 - [Example alert automations](docs/home-assistant-alerts.yaml)
+
+### Optional Bitcoin node control
+
+Start and stop the node from Home Assistant using an MQTT switch with confirmed container state. See [installation and security](docs/home-assistant-control.md).
 
 ## Monitor your node
 
