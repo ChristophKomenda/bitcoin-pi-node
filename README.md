@@ -365,3 +365,18 @@ This project provides a Docker Compose setup for a pruned, validating Bitcoin Co
 The repository includes MQTT-based node monitoring. See the Home Assistant integration documentation for configuration and available metrics.
 
 <!-- github-seo:end -->
+
+<!-- github-sponsors:begin -->
+
+## Support open-source development
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ChristophKomenda)
+
+If you find this project useful, consider supporting its continued development, testing, documentation and maintenance.
+
+[Become a GitHub Sponsor](https://github.com/sponsors/ChristophKomenda)
+
+Sponsorship is voluntary and helps support sustainable,
+local-first open-source development.
+
+<!-- github-sponsors:end -->
