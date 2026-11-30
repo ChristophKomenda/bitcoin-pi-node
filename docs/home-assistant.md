@@ -60,7 +60,7 @@ systemctl list-timers bitcoin-ha-mqtt.timer
 sudo journalctl -u bitcoin-ha-mqtt.service -n 30 --no-pager
 ```
 
-The timer runs every minute. If Bitcoin RPC fails, the bridge publishes `offline`, so Home Assistant will mark its entities unavailable. MQTT discovery/state topics are retained. A broker outage or a stopped timer cannot publish `offline`; consider an HA freshness check if you need guaranteed stale-data detection.
+The timer runs every minute. A cleanly exited Bitcoin container publishes `offline` and returns successfully without generating a systemd failure. Docker and RPC errors remain failures. If Bitcoin RPC fails, the bridge publishes `offline`, so Home Assistant will mark its entities unavailable. MQTT discovery/state topics are retained. A broker outage or a stopped timer cannot publish `offline`; consider an HA freshness check if you need guaranteed stale-data detection.
 
 ## Entities and practical automations
 

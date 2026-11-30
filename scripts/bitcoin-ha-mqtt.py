@@ -44,6 +44,22 @@ BINARY_SENSORS = {
 }
 
 
+def container_stopped_cleanly():
+    """Recognize a cleanly exited container without masking Docker errors."""
+    result = subprocess.run(
+        ['docker', 'inspect', '--type', 'container',
+         '--format', '{{json .State}}', CONTAINER],
+        capture_output=True, text=True, check=True, timeout=20,
+    )
+    state = json.loads(result.stdout)
+    return (
+        state['Status'] == 'exited'
+        and state['ExitCode'] == 0
+        and not state.get('OOMKilled', False)
+        and not state.get('Error')
+    )
+
+
 def rpc(method):
     result = subprocess.run(
         ['docker', 'exec', CONTAINER, 'bitcoin-cli', '-datadir=/home/bitcoin/.bitcoin', method],
@@ -224,6 +240,10 @@ def main():
         for topic, config in configs():
             send(client, topic, json.dumps(config, separators=(',', ':')))
         try:
+            if container_stopped_cleanly():
+                send(client, AVAILABILITY_TOPIC, 'offline')
+                print('Bitcoin Core is cleanly stopped')
+                return 0
             state = snapshot()
         except (subprocess.SubprocessError, ValueError, KeyError, OSError) as exc:
             send(client, AVAILABILITY_TOPIC, 'offline')
