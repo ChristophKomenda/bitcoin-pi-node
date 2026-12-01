@@ -37,6 +37,7 @@ Node status values:
 
 - running: a complete telemetry snapshot succeeded
 - stopped: the container exited cleanly
+- starting: Bitcoin Core RPC reports warmup (-28)
 - error: a monitored Docker or RPC operation failed
 
 The heartbeat count is the number of fields in the
@@ -83,3 +84,28 @@ The companion does not collect wallet data or credentials.
 Experimental integration. Unit and static validation are
 provided. HACS installation, runtime discovery, reload,
 multiple nodes and offline transitions require live testing.
+
+
+## Real-world startup validation
+
+December 1, 2026 — Raspberry Pi 5, Bitcoin Core Docker,
+Home Assistant Container and Mosquitto.
+
+Observed startup sequence:
+
+- Cleanly stopped node: publisher successful.
+- Native companion: all five diagnostic entities working.
+- Bitcoin Core startup: RPC error -28 (loading block index).
+- Block index and chainstate successfully loaded.
+- Bitcoin Core resumed block processing.
+- Periodic telemetry publisher recovered successfully.
+
+The starting state handles this expected RPC warmup
+without reporting a failed publisher service.
+
+Legacy telemetry remains unavailable until a complete
+snapshot succeeds. Real RPC and Docker errors continue
+to be reported as failures.
+
+The new starting-state implementation requires
+additional runtime validation.

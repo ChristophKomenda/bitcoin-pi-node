@@ -45,7 +45,7 @@ def parse_heartbeat(topic, payload):
     count = data.get("sensor_count")
     interval = data.get("interval")
 
-    if status not in ("running", "stopped", "error"):
+    if status not in ("running", "stopped", "starting", "error"):
         raise ValueError("Invalid node status")
 
     if type(count) is not int or not 0 <= count <= 100000:

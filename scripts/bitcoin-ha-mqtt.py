@@ -60,11 +60,39 @@ def container_stopped_cleanly():
     )
 
 
-def rpc(method):
-    result = subprocess.run(
-        ['docker', 'exec', CONTAINER, 'bitcoin-cli', '-datadir=/home/bitcoin/.bitcoin', method],
-        capture_output=True, text=True, check=True, timeout=20,
+
+class BitcoinRPCStarting(RuntimeError):
+    """Bitcoin Core RPC is warming up."""
+
+
+def is_rpc_warmup(exc):
+    """Recognize the explicit Bitcoin Core RPC warmup code."""
+    import re
+
+    return (
+        isinstance(exc, subprocess.CalledProcessError)
+        and exc.returncode == 28
+        and isinstance(exc.stderr, str)
+        and bool(re.search(
+            r"(?m)^error code:\s*-28\s*$",
+            exc.stderr,
+        ))
     )
+
+
+def rpc(method):
+    try:
+        result = subprocess.run(
+            ['docker', 'exec', CONTAINER, 'bitcoin-cli', '-datadir=/home/bitcoin/.bitcoin', method],
+            capture_output=True, text=True, check=True, timeout=20,
+        )
+    except subprocess.CalledProcessError as exc:
+        if is_rpc_warmup(exc):
+            raise BitcoinRPCStarting(
+                'Bitcoin Core RPC warming up'
+            ) from exc
+        raise
+
     return json.loads(result.stdout)
 
 
@@ -295,6 +323,11 @@ def main():
                 print('Bitcoin Core is cleanly stopped')
                 return 0
             state = snapshot()
+        except BitcoinRPCStarting:
+            send(client, AVAILABILITY_TOPIC, 'offline')
+            companion_heartbeat(client, 'starting', 0)
+            print('Bitcoin Core RPC is warming up')
+            return 0
         except (subprocess.SubprocessError, ValueError, KeyError, OSError) as exc:
             send(client, AVAILABILITY_TOPIC, 'offline')
             companion_heartbeat(client, 'error', 0)
