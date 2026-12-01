@@ -166,6 +166,25 @@ For the full setup, troubleshooting and rollback instructions, see **[Safe autom
 > [!IMPORTANT]
 > **Use systemd as the single lifecycle manager if the guarded service is enabled.** Direct `docker compose restart`, `up -d` or image updates may bypass UUID validation or reset the container's `tc` bandwidth rules. Use `sudo systemctl restart bitcoin-pi-node.service` for controlled restarts and set the Compose restart policy to `restart: "no"`.
 
+## Native Home Assistant Companion
+
+An experimental native integration complements the existing
+MQTT Discovery sensors with publisher health diagnostics.
+
+- MQTT-based discovery and guided setup
+- Multiple Bitcoin node configuration
+- Publisher freshness and last heartbeat
+- Running, stopped and error state differentiation
+- English and German translations
+- HACS-compatible installation structure
+
+The companion is read-only. Existing lifecycle controls,
+storage safeguards and MQTT entities remain unchanged.
+
+[Companion installation guide](docs/home-assistant-companion.md)
+
+Public HACS inclusion and runtime validation are pending.
+
 ## Home Assistant integration
 
 **Optional Bitcoin Core monitoring with MQTT Discovery.**

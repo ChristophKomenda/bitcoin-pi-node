@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bitcoin-Publisher verbinden",
+        "description": "Gib BITCOIN_HA_DEVICE_ID aus der MQTT-Konfiguration ein. Standard: bitcoin_pi_node.",
+        "data": {
+          "device_id": "Geräte-ID",
+          "name": "Companion-Name"
+        }
+      },
+      "confirm": {
+        "title": "Bitcoin Pi Node erkannt",
+        "description": "Füge den erkannten Bitcoin-Publisheren hinzu.",
+        "data": {
+          "name": "Companion-Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_device_id": "Ungültige Geräte-ID."
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits eingerichtet.",
+      "already_in_progress": "Einrichtung läuft bereits.",
+      "invalid_discovery": "Ungültige Discovery-Nachricht."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "protocol_version": {
+        "name": "Publisher-Protokoll"
+      },
+      "sensor_count": {
+        "name": "Anzahl Telemetriewerte"
+      },
+      "last_heartbeat": {
+        "name": "Letzter Heartbeat"
+      },
+      "node_status": {
+        "name": "Node-Betriebszustand"
+      }
+    },
+    "binary_sensor": {
+      "heartbeat": {
+        "name": "Publisher-Heartbeat"
+      }
+    }
+  }
+}

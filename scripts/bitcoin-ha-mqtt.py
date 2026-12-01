@@ -60,11 +60,39 @@ def container_stopped_cleanly():
     )
 
 
-def rpc(method):
-    result = subprocess.run(
-        ['docker', 'exec', CONTAINER, 'bitcoin-cli', '-datadir=/home/bitcoin/.bitcoin', method],
-        capture_output=True, text=True, check=True, timeout=20,
+
+class BitcoinRPCStarting(RuntimeError):
+    """Bitcoin Core RPC is warming up."""
+
+
+def is_rpc_warmup(exc):
+    """Recognize the explicit Bitcoin Core RPC warmup code."""
+    import re
+
+    return (
+        isinstance(exc, subprocess.CalledProcessError)
+        and exc.returncode == 28
+        and isinstance(exc.stderr, str)
+        and bool(re.search(
+            r"(?m)^error code:\s*-28\s*$",
+            exc.stderr,
+        ))
     )
+
+
+def rpc(method):
+    try:
+        result = subprocess.run(
+            ['docker', 'exec', CONTAINER, 'bitcoin-cli', '-datadir=/home/bitcoin/.bitcoin', method],
+            capture_output=True, text=True, check=True, timeout=20,
+        )
+    except subprocess.CalledProcessError as exc:
+        if is_rpc_warmup(exc):
+            raise BitcoinRPCStarting(
+                'Bitcoin Core RPC warming up'
+            ) from exc
+        raise
+
     return json.loads(result.stdout)
 
 
@@ -219,6 +247,55 @@ def send(client, topic, payload):
         raise RuntimeError(f'MQTT publication failed: {topic}')
 
 
+
+def companion_heartbeat(client, status, count):
+    """Publish optional non-retained publisher diagnostics."""
+    try:
+        import re
+
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", DEVICE_ID):
+            raise ValueError("Invalid companion device ID")
+
+        interval = positive_int_env(
+            "BITCOIN_HA_COMPANION_INTERVAL", 60
+        )
+
+        if not 15 <= interval <= 86400:
+            raise ValueError("Invalid companion interval")
+
+        payload = {
+            "protocol": 1,
+            "device_id": DEVICE_ID,
+            "node_status": status,
+            "sensor_count": count,
+            "interval": interval,
+        }
+
+        topic = (
+            f"bitcoin_pi_node/{DEVICE_ID}"
+            "/companion/heartbeat"
+        )
+
+        info = client.publish(
+            topic,
+            json.dumps(payload, separators=(",", ":")),
+            qos=1,
+            retain=False,
+        )
+
+        info.wait_for_publish(timeout=5)
+
+        if not info.is_published():
+            raise RuntimeError("Heartbeat not acknowledged")
+
+    except Exception as exc:
+        # Companion failure must not break legacy telemetry.
+        print(
+            f"Companion heartbeat failed: {exc}",
+            file=sys.stderr,
+        )
+
+
 def main():
     import paho.mqtt.client as mqtt
     if not PREFIX or not DEVICE_ID:
@@ -242,15 +319,23 @@ def main():
         try:
             if container_stopped_cleanly():
                 send(client, AVAILABILITY_TOPIC, 'offline')
+                companion_heartbeat(client, 'stopped', 0)
                 print('Bitcoin Core is cleanly stopped')
                 return 0
             state = snapshot()
+        except BitcoinRPCStarting:
+            send(client, AVAILABILITY_TOPIC, 'offline')
+            companion_heartbeat(client, 'starting', 0)
+            print('Bitcoin Core RPC is warming up')
+            return 0
         except (subprocess.SubprocessError, ValueError, KeyError, OSError) as exc:
             send(client, AVAILABILITY_TOPIC, 'offline')
+            companion_heartbeat(client, 'error', 0)
             print(f'Bitcoin Core unavailable: {exc}', file=sys.stderr)
             return 1
         send(client, STATE_TOPIC, json.dumps(state, separators=(',', ':')))
         send(client, AVAILABILITY_TOPIC, 'online')
+        companion_heartbeat(client, 'running', len(state))
         return 0
     finally:
         client.disconnect()
