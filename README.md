@@ -20,6 +20,15 @@ A lightweight, self-hosted Bitcoin Core setup for Raspberry Pi 5. Keep control o
 > [!IMPORTANT]
 > This repository runs a **pruned, validating Bitcoin Core node**, not a mining rig or a Bitcoin wallet. It does not generate Bitcoin or provide financial returns. Bitcoin Core itself is maintained independently of this repository.
 
+<!-- ux-guided-entry -->
+## Choose your next step
+
+- **New node:** [Requirements](#requirements) and [quick start](#quick-start).
+- **Existing node:** [Monitor your node](#monitor-your-node).
+- **Home Assistant:** [Integration](#home-assistant-integration) or the separate [Bitcoin Node Monitor](https://github.com/ChristophKomenda/bitcoin-node-monitor) app.
+
+**First success:** Confirm Bitcoin Core is running and synchronization is progressing. A running container does not imply a fully synchronized node.
+
 ## Why Bitcoin Pi Node?
 
 Running a Bitcoin node lets you independently validate Bitcoin's rules instead of relying entirely on third-party infrastructure. This project packages a straightforward Docker deployment aimed at Raspberry Pi users who prefer dedicated storage and a minimal setup.
