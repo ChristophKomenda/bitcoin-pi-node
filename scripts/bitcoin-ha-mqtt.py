@@ -68,6 +68,51 @@ SYNC_INTELLIGENCE_SENSORS = {
 INTELLIGENCE_SENSORS.update(SYNC_INTELLIGENCE_SENSORS)
 
 
+
+def observation_continuous(previous, state, now, max_gap):
+    """Require consecutive compatible node observations."""
+    import math
+
+    if not isinstance(previous, dict):
+        return False
+
+    before = previous.get("observed_at")
+    uptime_before = previous.get("uptime")
+    uptime_now = state.get("uptime_seconds")
+
+    if not (
+        type(before) in (float, int)
+        and abs(before) <= 1e15
+        and math.isfinite(before)
+        and type(now) in (float, int)
+        and abs(now) <= 1e15
+        and math.isfinite(now)
+        and type(uptime_before) is int
+        and type(uptime_now) is int
+        and uptime_before >= 0
+        and uptime_now >= 0
+        and previous.get("chain") == state.get("chain")
+        and previous.get("ibd")
+            is state.get("initial_download")
+    ):
+        return False
+
+    elapsed = now - before
+    uptime_delta = uptime_now - uptime_before
+
+    if not 0 < elapsed <= max_gap:
+        return False
+
+    if uptime_delta < 0:
+        return False
+
+    # Permit measurement jitter but reject substantial
+    # disagreement between elapsed time and node uptime.
+    tolerance = max(10, elapsed * 0.25)
+
+    return abs(uptime_delta - elapsed) <= tolerance
+
+
 def evaluate_sync_intelligence(
     state,
     previous,
@@ -179,11 +224,9 @@ def evaluate_sync_intelligence(
     elapsed = now - old_time
 
     if (
-        elapsed <= 0
-        or elapsed > max_gap
-        or uptime < old_uptime
-        or previous.get("chain") != chain
-        or previous.get("ibd") is not ibd
+        not observation_continuous(
+            previous, state, now, max_gap
+        )
     ):
         return result, current
 
@@ -226,15 +269,28 @@ def evaluate_sync_intelligence(
 
         observed_interval = now - last_advance
 
-        if old_interval is None:
-            current["advance_interval"] = observed_interval
-        else:
-            current["advance_interval"] = (
-                0.75 * old_interval
-                + 0.25 * observed_interval
+        # A long observed stall must not become
+        # the new normal block advancement interval.
+        existing_threshold = (
+            max(
+                900,
+                min(7200, old_interval * 4),
+                max_gap * 2,
             )
+            if old_interval is not None
+            else 900
+        )
 
-        current["advance_samples"] += 1
+        if observed_interval < existing_threshold:
+            if old_interval is None:
+                current["advance_interval"] = observed_interval
+            else:
+                current["advance_interval"] = (
+                    0.75 * old_interval
+                    + 0.25 * observed_interval
+                )
+
+            current["advance_samples"] += 1
         current["last_advance"] = now
 
     else:
@@ -297,6 +353,70 @@ def history_defaults(quality="disabled"):
         "intelligence_peer_connected_pct": None,
         "intelligence_recoveries": None,
     }
+
+
+
+def prepare_history_file(path):
+    """Prepare a private regular database in a trusted directory."""
+    import os
+    import stat
+
+    path = Path(path)
+
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+        mode=0o700,
+    )
+
+    directory = path.parent.stat()
+
+    if (
+        directory.st_uid != os.geteuid()
+        or directory.st_mode & 0o022
+    ):
+        raise OSError("Untrusted history directory")
+
+    # Reject unexpected SQLite sidecar file types.
+    for suffix in ("-journal", "-wal", "-shm"):
+        sidecar = Path(str(path) + suffix)
+
+        try:
+            info = sidecar.lstat()
+        except FileNotFoundError:
+            continue
+
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid()
+            or info.st_nlink != 1
+            or info.st_mode & 0o077
+        ):
+            raise OSError("Unsafe SQLite sidecar")
+
+    fd = os.open(
+        path,
+        os.O_CREAT
+        | os.O_RDWR
+        | os.O_NOFOLLOW
+        | os.O_NONBLOCK,
+        0o600,
+    )
+
+    try:
+        info = os.fstat(fd)
+
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid()
+            or info.st_nlink != 1
+        ):
+            raise OSError("Unsafe history database")
+
+        os.fchmod(fd, 0o600)
+
+    finally:
+        os.close(fd)
 
 
 def record_history(
@@ -378,6 +498,8 @@ def record_history(
             mode=0o700,
         )
 
+        prepare_history_file(path)
+
         connection = sqlite3.connect(
             path,
             timeout=2,
@@ -415,6 +537,9 @@ def record_history(
                 ORDER BY observed_at DESC
                 LIMIT 1
             """, (identity, chain)).fetchone()
+
+            if previous is not None and now < previous[0]:
+                return history_defaults("unknown")
 
             # Do not infer recovery after a long gap,
             # clock regression or duplicate observation.
@@ -774,15 +899,44 @@ def read_cache(path):
 
 
 def write_cache(path, data):
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    temp = path.with_name(path.name + '.tmp')
+    """Atomically replace cache using a private unique file."""
+    import tempfile
+
+    path.parent.mkdir(
+        mode=0o700,
+        parents=True,
+        exist_ok=True,
+    )
+
+    fd, filename = tempfile.mkstemp(
+        prefix=path.name + ".",
+        suffix=".tmp",
+        dir=path.parent,
+    )
+
+    temp = Path(filename)
+
     try:
-        fd = os.open(str(temp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-            json.dump(data, stream)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(data, stream, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+
         os.replace(temp, path)
+
     finally:
         temp.unlink(missing_ok=True)
+
+
+def invalidate_observation_cache():
+    """Reset continuity without disrupting failure reporting."""
+    try:
+        write_cache(state_path(), {})
+    except OSError:
+        print(
+            "Observation cache reset unavailable",
+            file=sys.stderr,
+        )
 
 
 def storage_free_gib():
@@ -828,7 +982,24 @@ def build_snapshot(chain, net, totals, uptime, free_gib, old_cache, now):
         last_advance = float(last_advance)
     except (TypeError, ValueError):
         last_advance = now
-    if previous_height != blocks or now < last_advance or not ibd:
+    interval = positive_int_env(
+        "BITCOIN_HA_COMPANION_INTERVAL", 60
+    )
+
+    if (
+        previous_height != blocks
+        or not ibd
+        or not observation_continuous(
+            old_cache.get("sync_intelligence", {}),
+            state,
+            now,
+            max(300, interval * 3),
+        )
+        or not (
+            __import__("math").isfinite(last_advance)
+            and last_advance <= now
+        )
+    ):
         last_advance = now
     duration = max(0, (now - last_advance) / 60) if ibd else 0
     state['sync_stalled_minutes'] = round(duration, 1)
@@ -1024,22 +1195,30 @@ def main():
             send(client, topic, json.dumps(config, separators=(',', ':')))
         try:
             if container_stopped_cleanly():
+                invalidate_observation_cache()
                 send(client, AVAILABILITY_TOPIC, 'offline')
                 companion_heartbeat(client, 'stopped', 0)
                 print('Bitcoin Core is cleanly stopped')
                 return 0
             state = snapshot()
+            payload = json.dumps(
+                state,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
         except BitcoinRPCStarting:
+            invalidate_observation_cache()
             send(client, AVAILABILITY_TOPIC, 'offline')
             companion_heartbeat(client, 'starting', 0)
             print('Bitcoin Core RPC is warming up')
             return 0
-        except (subprocess.SubprocessError, ValueError, KeyError, OSError) as exc:
+        except (subprocess.SubprocessError, ValueError, KeyError, OSError, TypeError) as exc:
+            invalidate_observation_cache()
             send(client, AVAILABILITY_TOPIC, 'offline')
             companion_heartbeat(client, 'error', 0)
             print(f'Bitcoin Core unavailable: {exc}', file=sys.stderr)
             return 1
-        send(client, STATE_TOPIC, json.dumps(state, separators=(',', ':'), allow_nan=False))
+        send(client, STATE_TOPIC, payload)
         send(client, AVAILABILITY_TOPIC, 'online')
         companion_heartbeat(client, 'running', len(state))
         return 0

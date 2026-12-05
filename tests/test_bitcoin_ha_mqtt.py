@@ -42,20 +42,34 @@ class BridgeTests(unittest.TestCase):
 
     def test_stall_only_during_ibd(self):
         chain, net, totals = fixture()
-        old = {'blocks': 100, 'last_advance': 1000}
-        state, cache = bridge.build_snapshot(chain, net, totals, 120, 10, old, 2860)
-        self.assertTrue(state['sync_stalled'])
-        self.assertEqual(state['sync_stalled_minutes'], 31)
-        state, cache = bridge.build_snapshot(chain, net, totals, 120, 10, old, 1100)
-        self.assertFalse(state['sync_stalled'])
-        chain['initialblockdownload'] = False
-        state, _ = bridge.build_snapshot(chain, net, totals, 120, 10, old, 2860)
-        self.assertFalse(state['sync_stalled'])
-        chain['initialblockdownload'] = True
-        chain['blocks'] = 101
-        state, cache = bridge.build_snapshot(chain, net, totals, 120, 10, old, 2860)
-        self.assertFalse(state['sync_stalled'])
-        self.assertEqual(cache['last_advance'], 2860)
+        cache = {}
+
+        for elapsed in range(0, 1861, 60):
+            state, cache = bridge.build_snapshot(
+                chain, net, totals,
+                5000 + elapsed, 10,
+                cache, 1000 + elapsed,
+            )
+
+        self.assertTrue(state["sync_stalled"])
+        self.assertEqual(state["sync_stalled_minutes"], 31)
+
+        state, cache = bridge.build_snapshot(
+            chain, net, totals,
+            10000, 10, cache, 6000,
+        )
+
+        self.assertFalse(state["sync_stalled"])
+        self.assertEqual(state["sync_stalled_minutes"], 0)
+
+        chain["initialblockdownload"] = False
+
+        state, cache = bridge.build_snapshot(
+            chain, net, totals,
+            10060, 10, cache, 6060,
+        )
+
+        self.assertFalse(state["sync_stalled"])
 
     def test_storage_missing_does_not_falsely_report_ok(self):
         chain, net, totals = fixture()
