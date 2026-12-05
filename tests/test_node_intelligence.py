@@ -165,7 +165,7 @@ class IntelligenceTests(unittest.TestCase):
         extended = dict(product.configs(intelligence=True))
 
         self.assertEqual(
-            len(extended), len(legacy) + 6
+            len(extended), len(legacy) + 12
         )
 
         for topic, config in legacy.items():
