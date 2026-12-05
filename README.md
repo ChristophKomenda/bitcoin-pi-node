@@ -20,6 +20,19 @@ A lightweight, self-hosted Bitcoin Core setup for Raspberry Pi 5. Keep control o
 > [!IMPORTANT]
 > This repository runs a **pruned, validating Bitcoin Core node**, not a mining rig or a Bitcoin wallet. It does not generate Bitcoin or provide financial returns. Bitcoin Core itself is maintained independently of this repository.
 
+## Local Node Intelligence
+
+**See. Understand. Act.**
+
+Experimental intelligence features under development
+for v0.3.0-beta.1:
+
+- Understand node health and synchronization.
+- Inspect peer connectivity and diagnostic evidence.
+- Evaluate context-specific advisory recommendations.
+
+[Explore Node Intelligence](docs/node-intelligence.md)
+
 <!-- ux-guided-entry -->
 ## Choose your next step
 
