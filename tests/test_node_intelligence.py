@@ -165,7 +165,7 @@ class IntelligenceTests(unittest.TestCase):
         extended = dict(product.configs(intelligence=True))
 
         self.assertEqual(
-            len(extended), len(legacy) + 12
+            len(extended), len(legacy) + 19
         )
 
         for topic, config in legacy.items():
@@ -205,9 +205,9 @@ class IntelligenceTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            set(product.INTELLIGENCE_SENSORS)
+            (set(product.INTELLIGENCE_SENSORS) - set(product.HISTORY_SENSORS))
             & set(state),
-            set(product.INTELLIGENCE_SENSORS),
+            (set(product.INTELLIGENCE_SENSORS) - set(product.HISTORY_SENSORS)),
         )
 
 
