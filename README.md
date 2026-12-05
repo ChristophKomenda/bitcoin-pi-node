@@ -33,6 +33,16 @@ for v0.3.0-beta.1:
 
 [Explore Node Intelligence](docs/node-intelligence.md)
 
+## Native Local Node Intelligence dashboard
+
+**See. Understand. Act.**
+
+Explore synchronization, diagnostic evidence,
+historical observations and advisory recommendations
+through a native Home Assistant dashboard.
+
+[Experimental dashboard setup](docs/native-dashboard.md)
+
 <!-- ux-guided-entry -->
 ## Choose your next step
 
