@@ -44,6 +44,147 @@ BINARY_SENSORS = {
 }
 
 
+
+INTELLIGENCE_SENSORS = {
+    "intelligence_health": "Node Health",
+    "intelligence_sync": "Synchronization Status",
+    "intelligence_backlog": "Block Backlog",
+    "intelligence_peers": "Peer Health",
+    "intelligence_evidence": "Diagnostic Evidence",
+    "intelligence_action": "Recommended Action",
+}
+
+
+def evaluate_intelligence(state, *, local_storage=False):
+    """Evaluate observed telemetry without inferring root causes."""
+    blocks = state.get("blocks")
+    headers = state.get("headers")
+    peers = state.get("peers")
+    ibd = state.get("initial_download")
+
+    def valid_count(value):
+        return type(value) is int and value >= 0
+
+    backlog = None
+    if valid_count(blocks) and valid_count(headers):
+        if headers >= blocks:
+            backlog = headers - blocks
+
+    if backlog is None or type(ibd) is not bool:
+        sync = "unknown"
+    elif ibd and state.get("sync_stalled") is True:
+        sync = "observed_stall"
+    elif ibd:
+        sync = "initial_sync"
+    elif state.get("synchronized") is True:
+        sync = "synchronized"
+    else:
+        sync = "catching_up"
+
+    if not valid_count(peers):
+        peer_health = "unknown"
+    elif peers == 0:
+        peer_health = "disconnected"
+    else:
+        peer_health = "connected"
+
+    evidence = [
+        f"sync={sync}",
+        f"peers={peer_health}",
+    ]
+
+    storage_low = False
+    storage_unknown = False
+
+    if local_storage:
+        storage = state.get("low_storage")
+
+        if storage is True:
+            storage_low = True
+            evidence.append("storage=low")
+        elif storage is False:
+            evidence.append("storage=within_threshold")
+        else:
+            storage_unknown = True
+            evidence.append("storage=unknown")
+
+    if storage_low:
+        health = "attention"
+        action = "Review available node storage."
+
+    elif peer_health == "disconnected":
+        health = "attention"
+        action = "Review node connectivity and peer settings."
+
+    elif sync == "observed_stall":
+        health = "attention"
+        action = "Review sync progress, resources and connectivity."
+
+    elif (
+        sync == "unknown"
+        or peer_health == "unknown"
+        or storage_unknown
+    ):
+        health = "unknown"
+        action = "Verify missing or inconsistent telemetry."
+
+    elif sync in ("initial_sync", "catching_up"):
+        health = "syncing"
+        action = "Observe synchronization progress."
+
+    else:
+        health = "no_issue_observed"
+        action = "No immediate action indicated by current telemetry."
+
+    return {
+        "intelligence_health": health,
+        "intelligence_sync": sync,
+        "intelligence_backlog": backlog,
+        "intelligence_peers": peer_health,
+        "intelligence_evidence": "; ".join(evidence),
+        "intelligence_action": action,
+    }
+
+
+def intelligence_configs(
+    discovery_prefix,
+    device_id,
+    device,
+    state_topic,
+    availability_topic,
+    expiry,
+):
+    """Create additive MQTT Discovery entities."""
+    for key, name in INTELLIGENCE_SENSORS.items():
+        template = (
+            "{{ value_json."
+            + key
+            + " if value_json."
+            + key
+            + " is defined and value_json."
+            + key
+            + " is not none else 'unknown' }}"
+        )
+
+        config = {
+            "name": name,
+            "unique_id": f"{device_id}_{key}",
+            "state_topic": state_topic,
+            "availability_topic": availability_topic,
+            "value_template": template,
+            "expire_after": expiry,
+            "device": device,
+            "entity_category": "diagnostic",
+        }
+
+        topic = (
+            f"{discovery_prefix}/sensor/"
+            f"{device_id}/{key}/config"
+        )
+
+        yield topic, config
+
+
 def container_stopped_cleanly():
     """Recognize a cleanly exited container without masking Docker errors."""
     result = subprocess.run(
@@ -178,6 +319,7 @@ def build_snapshot(chain, net, totals, uptime, free_gib, old_cache, now):
     state['sync_stalled_minutes'] = round(duration, 1)
     state['sync_stalled'] = ibd and duration >= positive_int_env('BITCOIN_HA_STALL_WARN_MINUTES', 30)
     cache = {'blocks': blocks, 'last_advance': last_advance}
+    state.update(evaluate_intelligence(state, local_storage=True))
     return state, cache
 
 
@@ -193,7 +335,7 @@ def snapshot():
     return state
 
 
-def configs():
+def configs(*, intelligence=False):
     discovery_prefix = os.environ.get('MQTT_DISCOVERY_PREFIX', 'homeassistant').strip('/')
     device = {'identifiers': [DEVICE_ID], 'name': 'Bitcoin Pi Node',
               'manufacturer': 'Community', 'model': 'Bitcoin Core (Docker)'}
@@ -228,6 +370,17 @@ def configs():
         if key in {'low_storage', 'no_peers', 'sync_stalled'}:
             config['device_class'] = 'problem'
         yield f'{discovery_prefix}/binary_sensor/{DEVICE_ID}/{key}/config', config
+
+
+    if intelligence:
+        yield from intelligence_configs(
+            discovery_prefix,
+            DEVICE_ID,
+            device,
+            STATE_TOPIC,
+            AVAILABILITY_TOPIC,
+            expiry,
+        )
 
 
 def load_password():
@@ -314,7 +467,7 @@ def main():
     client.connect(host, port, keepalive=30)
     client.loop_start()
     try:
-        for topic, config in configs():
+        for topic, config in configs(intelligence=True):
             send(client, topic, json.dumps(config, separators=(',', ':')))
         try:
             if container_stopped_cleanly():
@@ -333,7 +486,7 @@ def main():
             companion_heartbeat(client, 'error', 0)
             print(f'Bitcoin Core unavailable: {exc}', file=sys.stderr)
             return 1
-        send(client, STATE_TOPIC, json.dumps(state, separators=(',', ':')))
+        send(client, STATE_TOPIC, json.dumps(state, separators=(',', ':'), allow_nan=False))
         send(client, AVAILABILITY_TOPIC, 'online')
         companion_heartbeat(client, 'running', len(state))
         return 0
