@@ -2,7 +2,7 @@
 
 - Repository: ChristophKomenda/bitcoin-pi-node
 - Integration domain: bitcoin_pi_node
-- Current companion version: 0.3.0-beta.1
+- Current companion version: 0.3.0
 - Proposed stable product release: v0.3.0
 
 ## Release checklist

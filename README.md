@@ -2,6 +2,8 @@
 
 # ₿ Bitcoin Pi Node — Raspberry Pi 5 Bitcoin Full Node with Docker
 
+
+
 ### Run your own Bitcoin Core node on a Raspberry Pi 5
 
 **Docker Compose · Pruned Bitcoin Core · Safe Storage · Home Assistant Monitoring**
