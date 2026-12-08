@@ -202,7 +202,7 @@ For the full setup, troubleshooting and rollback instructions, see **[Safe autom
 
 ## Native Home Assistant Companion
 
-An experimental native integration complements the existing
+A native Home Assistant integration complements the existing
 MQTT Discovery sensors with publisher health diagnostics.
 
 - MQTT-based discovery and guided setup
@@ -217,7 +217,10 @@ storage safeguards and MQTT entities remain unchanged.
 
 [Companion installation guide](docs/home-assistant-companion.md)
 
-Public HACS inclusion and runtime validation are pending.
+Public HACS default catalog inclusion is pending.
+Companion runtime was validated in an isolated Home Assistant
+environment using synthetic MQTT fixtures. This does not
+establish complete physical node runtime compatibility.
 
 ## Home Assistant integration
 
