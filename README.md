@@ -3,6 +3,9 @@
 # ₿ Bitcoin Pi Node — Raspberry Pi 5 Bitcoin Full Node with Docker
 
 
+**Stable Home Assistant integration:** [Latest published release](https://github.com/ChristophKomenda/bitcoin-pi-node/releases/latest). Development milestone notes below describe their respective historical versions.
+
+
 
 ### Run your own Bitcoin Core node on a Raspberry Pi 5
 
