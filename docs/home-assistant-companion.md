@@ -13,10 +13,20 @@ existing Bitcoin Pi Node MQTT publisher.
 
 ## Installation
 
-1. Add this repository as a custom integration in HACS.
-2. Install Bitcoin Pi Node and restart Home Assistant.
-3. Update the external MQTT publisher.
-4. Confirm the discovered integration in Devices & services.
+The Bitcoin Pi Node companion is available in the
+HACS default catalog.
+
+1. Open HACS in Home Assistant.
+2. Search for **Bitcoin Pi Node**.
+3. Download the integration and restart Home Assistant.
+4. Update the external MQTT publisher.
+5. Open **Settings > Devices & services**.
+6. Confirm the discovered Bitcoin Pi Node integration.
+
+If the integration is not yet visible, refresh HACS
+and check again after catalog synchronization.
+Adding this GitHub repository manually as a custom
+integration remains an optional fallback.
 
 Manual setup uses BITCOIN_HA_DEVICE_ID from the publisher
 configuration. The default is bitcoin_pi_node.
