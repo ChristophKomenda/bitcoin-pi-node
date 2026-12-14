@@ -220,7 +220,10 @@ storage safeguards and MQTT entities remain unchanged.
 
 [Companion installation guide](docs/home-assistant-companion.md)
 
-Public HACS default catalog inclusion is pending.
+**Available in the HACS default catalog.**
+
+Search for **Bitcoin Pi Node** in HACS to install the
+native Home Assistant companion integration.
 Companion runtime was validated in an isolated Home Assistant
 environment using synthetic MQTT fixtures. This does not
 establish complete physical node runtime compatibility.
