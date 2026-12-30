@@ -13,6 +13,12 @@
 
 A lightweight, self-hosted Bitcoin Core setup for Raspberry Pi 5. Keep control of your node, store blockchain data outside the container, and check sync progress using simple command-line tools.
 
+[![Open in HACS / Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristophKomenda&repository=bitcoin-pi-node&category=integration)
+
+**Bitcoin Pi Node** is included in the [HACS default catalog](https://github.com/hacs/default/pull/15901). HACS installs the optional read-only Home Assistant companion, not Bitcoin Core. A running node, MQTT publisher and Home Assistant MQTT are required.
+
+[Set up your node](#quick-start) · [Companion setup](docs/home-assistant-companion.md)
+
 [Get started](#quick-start) · [Key features](#why-bitcoin-pi-node) · [Bandwidth control](docs/bandwidth.md) · [Safe auto-start](#optional-safe-autostart-with-systemd) · [Monitor](#monitor-your-node) · [Home Assistant](#home-assistant-integration) · [Security](#security) · [Troubleshooting](#troubleshooting) · [Contribute](#contributing)
 
 ![Bitcoin](https://img.shields.io/badge/Bitcoin-Core-F7931A?style=flat-square&logo=bitcoin&logoColor=white)
