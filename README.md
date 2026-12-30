@@ -21,6 +21,9 @@ A lightweight, self-hosted Bitcoin Core setup for Raspberry Pi 5. Keep control o
 
 [Get started](#quick-start) · [Key features](#why-bitcoin-pi-node) · [Bandwidth control](docs/bandwidth.md) · [Safe auto-start](#optional-safe-autostart-with-systemd) · [Monitor](#monitor-your-node) · [Home Assistant](#home-assistant-integration) · [Security](#security) · [Troubleshooting](#troubleshooting) · [Contribute](#contributing)
 
+[![Node validation](https://github.com/ChristophKomenda/bitcoin-pi-node/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/ChristophKomenda/bitcoin-pi-node/actions/workflows/validate.yml)
+[![HACS & Hassfest](https://github.com/ChristophKomenda/bitcoin-pi-node/actions/workflows/home-assistant.yml/badge.svg?branch=main)](https://github.com/ChristophKomenda/bitcoin-pi-node/actions/workflows/home-assistant.yml)
+
 ![Bitcoin](https://img.shields.io/badge/Bitcoin-Core-F7931A?style=flat-square&logo=bitcoin&logoColor=white)
 ![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-5-A22846?style=flat-square&logo=raspberrypi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
