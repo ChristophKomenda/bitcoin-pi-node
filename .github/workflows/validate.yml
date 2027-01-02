@@ -13,7 +13,7 @@ jobs:
   lint-and-compose:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check Bash syntax (all scripts)
         run: bash -n scripts/install.sh scripts/bitcoin-status scripts/bitcoin-node-cli scripts/check-storage.sh scripts/install-systemd.sh scripts/apply-bandwidth.sh
       - name: Install ShellCheck
